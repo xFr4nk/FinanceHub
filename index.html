@@ -3408,6 +3408,10 @@ function openLightbox(src){
   document.getElementById('lightbox-img').src=src;
   document.getElementById('lightbox').classList.add('active');
 }
+function openLightboxTx(id){
+  const tx=transactions.find(x=>x.id===id);
+  if(tx&&tx.photo) openLightbox(tx.photo);
+}
 
 function saveTx(){
   const desc=document.getElementById('tx-desc').value.trim();
@@ -3508,7 +3512,7 @@ function renderTxItem(tx, withDel=true){
   const timeStr=tx.date.includes('T')?(d.getHours()===0&&d.getMinutes()===0?'':', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')):'';
   const dLabel=dateStr+timeStr;
   const recurBadge=tx.recurring&&tx.recurring!=='none'?`<span class="recur-tag">🔄 ${recurLabel(tx.recurring)}</span>`:'';
-  const photoBtn=tx.photo?`<img class="tx-photo-thumb" src="${tx.photo}" onclick="openLightbox('${tx.photo}')" alt="foto"/>`:'' ;
+  const photoBtn=tx.photo?`<img class="tx-photo-thumb" loading="lazy" decoding="async" src="${tx.photo}" onclick="openLightboxTx('${tx.id}')" alt="foto"/>`:'' ;
   // When using swipe-to-edit, no buttons needed in the card (edit via swipe or dblclick, delete via modal)
   const actions = withDel
     ? (photoBtn ? `<div class="tx-actions">${photoBtn}</div>` : '')
@@ -4892,7 +4896,9 @@ function animateNumber(el, from, to, duration=600){
 }
 
 // ===================== SEARCH IN TX PAGE =====================
-function renderTxPage(){
+let txPageLimit=50;
+function renderTxPage(resetLimit=true){
+  if(resetLimit) txPageLimit=50;
   const aF=document.getElementById('f-account').value;
   const tF=document.getElementById('f-type').value;
   const cF=document.getElementById('f-cat').value;
@@ -4910,7 +4916,9 @@ function renderTxPage(){
   filtered = typeof sortTransactions === 'function' ? sortTransactions(filtered) : filtered;
   const c=document.getElementById('tx-page-list');
   if(!filtered.length){ c.innerHTML=`<div class="empty-state"><div class="empty-icon">${sq?'🔍':'📋'}</div><div class="empty-text">${sq?'Nessun risultato per "'+sq+'"':t('noTxPage')}</div></div>`; return; }
-  c.innerHTML=filtered.map(tx=>renderTxItem(tx)).join('');
+  const visible=filtered.slice(0,txPageLimit);
+  const moreBtn=filtered.length>visible.length?`<button onclick="txPageLimit+=50;renderTxPage(false)" style="margin:8px auto;padding:12px 20px;border-radius:20px;border:1px solid rgba(255,255,255,0.12);background:var(--bg2);color:var(--t1);font-weight:700;cursor:pointer;">Mostra altri (${filtered.length-visible.length} rimanenti)</button>`:'';
+  c.innerHTML=visible.map(tx=>renderTxItem(tx)).join('')+moreBtn;
   initSwipeGestures(c);
 }
 
